@@ -234,6 +234,14 @@ body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start
 .donation-submit:hover{background:#6b2f2f;border-color:#6b2f2f;}
 .donation-skip{background:transparent;color:#6b2f2f;border:1px solid #6b2f2f;}
 .donation-skip:hover{background:#6b2f2f;color:#f5f0e8;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.25rem;}
+.stat{background:#fdf8f0;border:1px solid #6b2f2f;border-radius:2px;padding:.55rem;text-align:center;}
+.stat-num{font-family:'Special Elite',serif;font-size:26px;line-height:1.1;color:#3b1a1a;}
+.stat-lbl{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;margin-top:2px;}
+.stats-chart-lbl{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;margin-bottom:.5rem;}
+.stats-chart{display:flex;align-items:flex-end;gap:3px;height:72px;}
+.stats-chart .bar{flex:1;background:#6b2f2f;border-radius:1px 1px 0 0;min-height:2px;opacity:.45;}
+.stats-chart .bar.today{opacity:1;background:#3b1a1a;}
 </style>
 </head>
 <body>
@@ -241,7 +249,7 @@ body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start
 <div class="donation-overlay hidden" id="proOverlay">
   <div class="donation-dialog">
     <h2>Brew &amp; Focus PRO ★</h2>
-    <p>Unlock every brew theme — chai, cocoa &amp; more — and support an ad-free, sign-up-free timer.</p>
+    <p>Unlock every brew theme — chai, cocoa &amp; more — plus focus stats &amp; history, and support an ad-free, sign-up-free timer.</p>
     <p style="font-size:12px;opacity:.7;margin-top:-.4rem;">One-time, no account needed. Use your unlock code on any device.</p>
     <a class="donation-submit" id="proBuyBtn" href="#" style="display:block;text-align:center;text-decoration:none;margin-bottom:1rem;">Get PRO</a>
     <input class="donation-name-input" id="proCodeInput" type="text" placeholder="Have a code? Paste it here" style="margin-bottom:.5rem;">
@@ -271,6 +279,23 @@ body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start
     </div>
   </div>
 </div>
+<div class="donation-overlay hidden" id="statsOverlay">
+  <div class="donation-dialog" style="max-width:420px;">
+    <h2>Focus stats ★</h2>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-num" id="stToday">0</div><div class="stat-lbl">Today</div></div>
+      <div class="stat"><div class="stat-num" id="stStreak">0</div><div class="stat-lbl">Day streak</div></div>
+      <div class="stat"><div class="stat-num" id="stTotal">0</div><div class="stat-lbl">Total sessions</div></div>
+      <div class="stat"><div class="stat-num" id="stTime">0m</div><div class="stat-lbl">Focus time</div></div>
+    </div>
+    <div class="stats-chart-lbl">Focus sessions — last 14 days</div>
+    <div class="stats-chart" id="statsChart"></div>
+    <div id="statsEmpty" style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;opacity:.7;margin-top:.75rem;display:none;">Finish a focus session to start your history.</div>
+    <div class="donation-actions" style="margin-top:1.25rem;">
+      <button class="donation-skip" id="statsCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
 <div id="app-wrap">
 <div id="app" class="theme-coffee">
   <div class="top-controls">
@@ -284,6 +309,7 @@ body{min-height:100vh;display:flex;justify-content:center;align-items:flex-start
       <select class="lang-select" id="langSelect" onchange="setLang(this.value)"></select>
       <span class="lang-arrow">▾</span>
     </div>
+    <button class="dark-mode-btn" id="statsBtn" onclick="openStats()" title="Focus stats (PRO)">📊</button>
     <button class="dark-mode-btn" id="darkBtn" onclick="toggleDark()" title="Toggle dark mode">☾</button>
   </div>
   <div class="top-bar">
@@ -432,6 +458,7 @@ let theme='coffee',langIdx=0,modeIdx=0,running=false,interval=null,sessions=0,da
 let customMins=[25,5,15];
 let tasks=[];
 let currentTaskIdx=null;
+let history={}; // {'YYYY-MM-DD':{s:sessions,m:focusMinutes}}
 
 function MS(i){return customMins[i]*60;}
 function totalSecs(){return MS(modeIdx);}
@@ -446,6 +473,7 @@ function loadState(){
     const tk=localStorage.getItem('bf_tasks');if(tk)tasks=JSON.parse(tk);
     const ct=localStorage.getItem('bf_ctask');currentTaskIdx=ct===null?null:parseInt(ct);
     if(currentTaskIdx>=tasks.length)currentTaskIdx=null;
+    const h=localStorage.getItem('bf_history');if(h)history=JSON.parse(h);
   }catch(e){}
 }
 
@@ -458,8 +486,21 @@ function saveState(){
     localStorage.setItem('bf_times',JSON.stringify(customMins));
     localStorage.setItem('bf_tasks',JSON.stringify(tasks));
     localStorage.setItem('bf_ctask',currentTaskIdx===null?'':currentTaskIdx);
+    localStorage.setItem('bf_history',JSON.stringify(history));
   }catch(e){}
 }
+
+function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function recordFocus(mins){const k=dayKey(new Date());if(!history[k])history[k]={s:0,m:0};history[k].s++;history[k].m+=mins;}
+function statTotals(){let s=0,m=0;for(const k in history){s+=history[k].s||0;m+=history[k].m||0;}return{s,m};}
+function currentStreak(){
+  const d=new Date();
+  if(!(history[dayKey(d)]&&history[dayKey(d)].s>0))d.setDate(d.getDate()-1); // today may still be pending
+  let streak=0;
+  while(history[dayKey(d)]&&history[dayKey(d)].s>0){streak++;d.setDate(d.getDate()-1);}
+  return streak;
+}
+function fmtDuration(mins){const h=Math.floor(mins/60),m=mins%60;return h>0?(m>0?h+'h '+m+'m':h+'h'):m+'m';}
 
 let remaining=MS(0);
 
@@ -596,6 +637,30 @@ function openProDialog(){
   document.getElementById('proOverlay').classList.remove('hidden');
 }
 function closeProDialog(){document.getElementById('proOverlay').classList.add('hidden');}
+
+function openStats(){
+  if(!isPro()){openProDialog();return;}
+  renderStats();
+  document.getElementById('statsOverlay').classList.remove('hidden');
+}
+function closeStats(){document.getElementById('statsOverlay').classList.add('hidden');}
+function renderStats(){
+  const today=history[dayKey(new Date())];
+  const tot=statTotals();
+  document.getElementById('stToday').textContent=today?today.s:0;
+  document.getElementById('stStreak').textContent=currentStreak();
+  document.getElementById('stTotal').textContent=tot.s;
+  document.getElementById('stTime').textContent=fmtDuration(tot.m);
+  // last 14 days bar chart
+  const days=[];const d=new Date();d.setDate(d.getDate()-13);
+  for(let i=0;i<14;i++){const k=dayKey(d);days.push({k,s:history[k]?history[k].s:0});d.setDate(d.getDate()+1);}
+  const max=Math.max(1,...days.map(x=>x.s));
+  const todayK=dayKey(new Date());
+  document.getElementById('statsChart').innerHTML=days.map(x=>
+    `<div class="bar${x.k===todayK?' today':''}" style="height:${Math.round(x.s/max*100)}%" title="${x.k}: ${x.s} session${x.s===1?'':'s'}"></div>`
+  ).join('');
+  document.getElementById('statsEmpty').style.display=tot.s?'none':'block';
+}
 async function redeemCode(){
   const code=document.getElementById('proCodeInput').value.trim().toUpperCase();
   const err=document.getElementById('proRedeemError');
@@ -631,6 +696,7 @@ function toggleTimer(){
           tasks[currentTaskIdx].completedPours=(tasks[currentTaskIdx].completedPours||0)+1;
           renderCurrentTask();renderTasks();
         }
+        if(modeIdx===0)recordFocus(customMins[0]);
         playDone();saveState();
       }
     },1000);
@@ -796,6 +862,8 @@ buildSelect();renderThemeButtons();applyDark();applyTheme();applyLang();syncTime
 document.getElementById('proRedeemBtn').onclick=redeemCode;
 document.getElementById('proCloseBtn').onclick=closeProDialog;
 document.getElementById('proOverlay').addEventListener('click',e=>{if(e.target.id==='proOverlay')closeProDialog();});
+document.getElementById('statsCloseBtn').onclick=closeStats;
+document.getElementById('statsOverlay').addEventListener('click',e=>{if(e.target.id==='statsOverlay')closeStats();});
 document.getElementById('timerDisplay').textContent=fmt(remaining);
 document.getElementById('timerMsg').textContent=L().ready;
 rebuildShelf();renderTasks();renderCurrentTask();loadDonors();
