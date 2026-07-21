@@ -56,6 +56,46 @@ export default {
       });
     }
 
+    if (url.pathname === '/unlock' && request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch {
+        return new Response('Invalid JSON', { status: 400, headers: corsHeaders() });
+      }
+      const { sessionId } = body;
+      if (!sessionId) return new Response('Missing sessionId', { status: 400, headers: corsHeaders() });
+
+      const stripeRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}`, {
+        headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` }
+      });
+      if (!stripeRes.ok) return new Response('Invalid session', { status: 400, headers: corsHeaders() });
+      const session = await stripeRes.json();
+      if (session.payment_status !== 'paid') return new Response('Not paid', { status: 402, headers: corsHeaders() });
+
+      const code = await proCode(sessionId, env.STRIPE_SECRET_KEY);
+      await env.DONORS_KV.put('code:' + code, sessionId);
+
+      return new Response(JSON.stringify({ pro: true, code }), {
+        headers: { ...corsHeaders(), 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (url.pathname === '/redeem' && request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch {
+        return new Response('Invalid JSON', { status: 400, headers: corsHeaders() });
+      }
+      const code = (body.code || '').trim().toUpperCase();
+      if (!code) {
+        return new Response(JSON.stringify({ pro: false }), {
+          status: 400, headers: { ...corsHeaders(), 'Content-Type': 'application/json' }
+        });
+      }
+      const found = await env.DONORS_KV.get('code:' + code);
+      return new Response(JSON.stringify({ pro: !!found }), {
+        headers: { ...corsHeaders(), 'Content-Type': 'application/json' },
+      });
+    }
+
     if (url.pathname === '/webhook' && request.method === 'POST') {
       const body = await request.text();
       const sig = request.headers.get('stripe-signature');
@@ -93,6 +133,20 @@ export default {
     return new Response('Not found', { status: 404, headers: corsHeaders() });
   },
 };
+
+async function proCode(sessionId, secret) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const buf = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('pro:' + sessionId));
+  const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const c = hex.slice(0, 12).toUpperCase();
+  return `PRO-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}`;
+}
 
 function moderateName(name) {
   const n = name.toLowerCase().replace(/[^a-z0-9\s]/g, '');
