@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 
 <title>Free Pomodoro Timer & Task Tracker | Brew & Focus</title>
-<meta name="description" content="Free Pomodoro timer for deep work. Use the 25/5 technique, track daily tasks, and stay focused — coffee, matcha, chai & cocoa themes, dark mode, 10 languages. No sign-up, works offline."/>
+<meta name="description" content="Free Pomodoro timer for deep work: 25/5 sessions, task tracking, coffee &amp; matcha themes, dark mode, 10 languages. No sign-up, works offline."/>
 <meta name="keywords" content="pomodoro timer, focus timer, productivity app, task tracker, free pomodoro, coffee timer, matcha, work timer, study timer, time management"/>
 <meta name="author" content="Brew & Focus"/>
 <meta name="robots" content="index, follow"/>
@@ -17,6 +17,9 @@
 <meta property="og:title" content="Free Pomodoro Timer & Task Tracker | Brew & Focus"/>
 <meta property="og:description" content="A free Pomodoro timer for deep work — themed around coffee and matcha rituals. Track tasks, count focus sessions, stay productive. No sign-up, no ads."/>
 <meta property="og:image" content="https://brew-focus.com/og-image.png"/>
+<meta property="og:image:width" content="1199"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Brew &amp; Focus — a free Pomodoro timer themed around coffee and matcha"/>
 <meta property="og:locale" content="en_US"/>
 <meta property="og:site_name" content="Brew & Focus"/>
 
@@ -95,7 +98,9 @@
 
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <link rel="shortcut icon" href="favicon.svg"/>
-<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&amp;display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:#f0ece4;transition:background .4s;}
@@ -223,11 +228,15 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
 }
 .donation-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:200;}
 .donation-overlay.hidden{display:none;}
-.donation-dialog{background:#f5f0e8;border:1px solid #6b2f2f;border-radius:4px;padding:2rem;max-width:360px;width:90%;font-family:'Courier New',monospace;color:#3b1a1a;}
+.donation-dialog{background:#f5f0e8;border:1px solid #6b2f2f;border-radius:4px;padding:2rem;max-width:380px;width:90%;max-height:92vh;overflow-y:auto;font-family:'Courier New',monospace;color:#3b1a1a;}
 .donation-dialog h2{font-family:'Special Elite',serif;font-size:22px;margin-bottom:.5rem;}
 .donation-dialog p{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;margin-bottom:1.25rem;}
 .donation-name-input{width:100%;font-family:'Courier New',monospace;font-size:14px;padding:9px 12px;border:1px solid #6b2f2f;border-radius:2px;background:#fdf8f0;color:#3b1a1a;outline:none;margin-bottom:1rem;letter-spacing:.3px;}
 .donation-name-input::placeholder{color:#6b2f2f;opacity:.45;}
+.donation-dialog .donation-label{display:block;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#3b1a1a;margin-bottom:.35rem;}
+.donation-dialog .donation-hint{font-size:11px;letter-spacing:.3px;text-transform:none;opacity:.8;margin-bottom:.6rem;}
+.donation-dialog .donation-check{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.5px;color:#3b1a1a;margin-bottom:.5rem;cursor:pointer;}
+.donation-check input{accent-color:#6b2f2f;width:14px;height:14px;}
 .donation-actions{display:flex;gap:8px;justify-content:flex-end;}
 .donation-actions button{font-family:'Courier New',monospace;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:8px 18px;border-radius:2px;cursor:pointer;transition:background .15s,color .15s;}
 .donation-submit{background:#3b1a1a;color:#f5f0e8;border:1px solid #3b1a1a;}
@@ -249,7 +258,7 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
 <div class="donation-overlay hidden" id="proOverlay">
   <div class="donation-dialog">
     <h2>Brew &amp; Focus PRO ★</h2>
-    <p>Unlock every brew theme — chai, cocoa &amp; more — plus focus stats &amp; history, and support an ad-free, sign-up-free timer.</p>
+    <p>Unlock every brew theme — chai, cocoa &amp; more — plus focus stats &amp; focusLog, and support an ad-free, sign-up-free timer.</p>
     <p style="font-size:12px;opacity:.7;margin-top:-.4rem;">One-time, no account needed. Use your unlock code on any device.</p>
     <a class="donation-submit" id="proBuyBtn" href="#" style="display:block;text-align:center;text-decoration:none;margin-bottom:1rem;">Get PRO</a>
     <input class="donation-name-input" id="proCodeInput" type="text" placeholder="Have a code? Paste it here" style="margin-bottom:.5rem;">
@@ -261,21 +270,39 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
   </div>
 </div>
 <div class="donation-overlay hidden" id="donationOverlay">
-  <div class="donation-dialog">
+  <div class="donation-dialog" id="proPending">
+    <h2>Confirming your payment…</h2>
+    <p>One moment — this only takes a few seconds.</p>
+  </div>
+  <div class="donation-dialog" id="proFailed" style="display:none;">
+    <h2>Payment not confirmed yet</h2>
+    <p>We couldn't confirm your payment just now. Nothing is lost — reload this page to try again.</p>
+    <div class="donation-actions">
+      <button class="donation-skip" id="proFailClose">Close</button>
+      <button class="donation-submit" id="proFailRetry">Reload</button>
+    </div>
+  </div>
+  <div class="donation-dialog" id="proDone" style="display:none;">
     <h2>You're PRO now! ★</h2>
     <p>Thank you for the support — every brew theme is unlocked.</p>
-    <div id="unlockCodeBox" style="display:none;background:#fdf8f0;border:1px dashed #6b2f2f;border-radius:2px;padding:10px 12px;margin-bottom:1rem;">
+    <div id="unlockCodeBox" style="background:#fdf8f0;border:1px dashed #6b2f2f;border-radius:2px;padding:10px 12px;margin-bottom:1rem;">
       <div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;opacity:.7;margin-bottom:4px;">Your unlock code</div>
       <code id="unlockCodeVal" style="font-size:15px;letter-spacing:1px;color:#3b1a1a;"></code>
       <div style="font-size:11px;opacity:.7;margin-top:4px;">Save this to enable PRO on your other devices.</div>
     </div>
-    <p>What name would you like shown on the supporters wall?</p>
-    <p style="font-size:12px;opacity:.7;margin-top:-.4rem;">Your name will be shown to everyone, so please be mindful of what you use.</p>
-    <input class="donation-name-input" id="donationNameInput" type="text" maxlength="50" placeholder="Your name (optional)">
+    <label class="donation-label" for="donationNameInput">Name to keep your code under</label>
+    <p class="donation-hint">If you lose your code, this is the name we'll look it up by. It can be any name you'll remember.</p>
+    <input class="donation-name-input" id="donationNameInput" type="text" maxlength="50" placeholder="Any name you'll remember" style="margin-bottom:.6rem;">
+    <label class="donation-check"><input type="checkbox" id="donationDiffChk"> Use a different name for display</label>
+    <p class="donation-hint" id="donationDisplayHint">This name will also float on the page as a supporter, visible to everyone.</p>
+    <div id="donationDisplayWrap" style="display:none;">
+      <input class="donation-name-input" id="donationDisplayInput" type="text" maxlength="50" placeholder="Name shown on the page" aria-label="Name shown on the page" style="margin-bottom:.4rem;">
+      <p class="donation-hint">This is the name that floats on the page, visible to everyone. Leave it blank to stay anonymous.</p>
+    </div>
     <div id="donationError" style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#c0392b;margin-bottom:.5rem;display:none;">Please choose a respectful name.</div>
     <div class="donation-actions">
-      <button class="donation-skip" id="donationSkip">Stay anonymous</button>
-      <button class="donation-submit" id="donationSubmit">Save my name</button>
+      <button class="donation-skip" id="donationSkip">Skip</button>
+      <button class="donation-submit" id="donationSubmit">Save</button>
     </div>
   </div>
 </div>
@@ -290,7 +317,7 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
     </div>
     <div class="stats-chart-lbl">Focus sessions — last 14 days</div>
     <div class="stats-chart" id="statsChart"></div>
-    <div id="statsEmpty" style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;opacity:.7;margin-top:.75rem;display:none;">Finish a focus session to start your history.</div>
+    <div id="statsEmpty" style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;opacity:.7;margin-top:.75rem;display:none;">Finish a focus session to start your focusLog.</div>
     <div class="donation-actions" style="margin-top:1.25rem;">
       <button class="donation-skip" id="statsCloseBtn">Close</button>
     </div>
@@ -314,7 +341,7 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
   </div>
   <div class="top-bar">
     <div>
-      <h1 class="brand" id="brandName"></h1>
+      <h1 class="brand" id="brandName">Brew &amp; Focus</h1>
       <div class="subtitle" id="lblSubtitle"></div>
     </div>
     <div>
@@ -451,30 +478,49 @@ const EXTRA={
 const WORKER_URL='https://brew-focus-donors.brew-focus.workers.dev';
 const STRIPE_URL='https://buy.stripe.com/5kQeVd1nqab45n94i23oA00';
 const PRO_THEMES=['chai','cocoa'];
-function isPro(){try{return localStorage.getItem('bf_pro')==='1';}catch(e){return false;}}
-function setPro(v){try{localStorage.setItem('bf_pro',v?'1':'0');}catch(e){}renderThemeButtons();}
+function proCode(){try{return localStorage.getItem('bf_code')||'';}catch(e){return '';}}
+function isPro(){try{return localStorage.getItem('bf_pro')==='1'&&!!proCode();}catch(e){return false;}}
+function setPro(v,code){
+  try{
+    if(v&&code){localStorage.setItem('bf_pro','1');localStorage.setItem('bf_code',code);}
+    else{localStorage.removeItem('bf_pro');localStorage.removeItem('bf_code');}
+  }catch(e){}
+  renderThemeButtons();
+  if(!isPro()&&PRO_THEMES.includes(theme))setTheme('coffee');
+}
+// Re-check the stored code with the server; offline or a server error keeps PRO as it is
+async function verifyPro(){
+  const code=proCode();
+  if(!code)return;
+  try{
+    const res=await fetch(WORKER_URL+'/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    if(!res.ok)return;
+    const d=await res.json();
+    if(d.pro===false)setPro(false);
+  }catch(_){}
+}
 
 let theme='coffee',langIdx=0,modeIdx=0,running=false,interval=null,sessions=0,darkMode='light';
 let customMins=[25,5,15];
 let tasks=[];
 let currentTaskIdx=null;
-let history={}; // {'YYYY-MM-DD':{s:sessions,m:focusMinutes}}
+let focusLog={}; // {'YYYY-MM-DD':{s:sessions,m:focusMinutes}}
 
 function MS(i){return customMins[i]*60;}
 function totalSecs(){return MS(modeIdx);}
 
 function loadState(){
-  try{
-    const t=localStorage.getItem('bf_theme');if(t)theme=t;
-    const dk=localStorage.getItem('bf_dark');if(dk)darkMode=dk==='dark'?'dark':dk==='mid'?'mid':dk==='1'?'dark':'light';
-    const l=localStorage.getItem('bf_lang');if(l)langIdx=parseInt(l);
-    const s=localStorage.getItem('bf_sessions');if(s)sessions=parseInt(s);
-    const m=localStorage.getItem('bf_times');if(m)customMins=JSON.parse(m);
-    const tk=localStorage.getItem('bf_tasks');if(tk)tasks=JSON.parse(tk);
-    const ct=localStorage.getItem('bf_ctask');currentTaskIdx=ct===null?null:parseInt(ct);
-    if(currentTaskIdx>=tasks.length)currentTaskIdx=null;
-    const h=localStorage.getItem('bf_history');if(h)history=JSON.parse(h);
-  }catch(e){}
+  const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  const json=(k,ok)=>{try{const v=JSON.parse(get(k));return ok(v)?v:null;}catch(e){return null;}};
+  const t=get('bf_theme');if(t&&THEMES[t])theme=t;
+  if(PRO_THEMES.includes(theme)&&!isPro())theme='coffee';
+  const dk=get('bf_dark');if(dk)darkMode=dk==='dark'||dk==='1'?'dark':dk==='mid'?'mid':'light';
+  const l=parseInt(get('bf_lang'));if(l>=0&&l<LANGS.length)langIdx=l;
+  const m=json('bf_times',v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&n>=1&&n<=99));if(m)customMins=m;
+  const tk=json('bf_tasks',Array.isArray);if(tk)tasks=tk.filter(x=>x&&typeof x.text==='string');
+  const ct=parseInt(get('bf_ctask'));currentTaskIdx=ct>=0&&ct<tasks.length?ct:null;
+  const fl=json('bf_history',v=>!!v&&typeof v==='object'&&!Array.isArray(v));if(fl)focusLog=fl;
+  sessions=todayCups();
 }
 
 function saveState(){
@@ -486,18 +532,26 @@ function saveState(){
     localStorage.setItem('bf_times',JSON.stringify(customMins));
     localStorage.setItem('bf_tasks',JSON.stringify(tasks));
     localStorage.setItem('bf_ctask',currentTaskIdx===null?'':currentTaskIdx);
-    localStorage.setItem('bf_history',JSON.stringify(history));
+    localStorage.setItem('bf_history',JSON.stringify(focusLog));
   }catch(e){}
 }
 
 function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function recordFocus(mins){const k=dayKey(new Date());if(!history[k])history[k]={s:0,m:0};history[k].s++;history[k].m+=mins;}
-function statTotals(){let s=0,m=0;for(const k in history){s+=history[k].s||0;m+=history[k].m||0;}return{s,m};}
+function recordFocus(mins){const k=dayKey(new Date());if(!focusLog[k])focusLog[k]={s:0,m:0};focusLog[k].s++;focusLog[k].m+=mins;}
+function todayCups(){const h=focusLog[dayKey(new Date())];return h&&h.s>0?h.s:0;}
+function syncCups(){
+  const n=todayCups();
+  if(n===sessions)return;
+  sessions=n;
+  document.getElementById('sessionCount').textContent=sessions;
+  rebuildShelf();
+}
+function statTotals(){let s=0,m=0;for(const k in focusLog){s+=focusLog[k].s||0;m+=focusLog[k].m||0;}return{s,m};}
 function currentStreak(){
   const d=new Date();
-  if(!(history[dayKey(d)]&&history[dayKey(d)].s>0))d.setDate(d.getDate()-1); // today may still be pending
+  if(!(focusLog[dayKey(d)]&&focusLog[dayKey(d)].s>0))d.setDate(d.getDate()-1); // today may still be pending
   let streak=0;
-  while(history[dayKey(d)]&&history[dayKey(d)].s>0){streak++;d.setDate(d.getDate()-1);}
+  while(focusLog[dayKey(d)]&&focusLog[dayKey(d)].s>0){streak++;d.setDate(d.getDate()-1);}
   return streak;
 }
 function fmtDuration(mins){const h=Math.floor(mins/60),m=mins%60;return h>0?(m>0?h+'h '+m+'m':h+'h'):m+'m';}
@@ -537,12 +591,13 @@ function setLang(i){langIdx=parseInt(i);applyLang();saveState();}
 
 function applyLang(){
   const l=L(),u=U();
+  document.documentElement.lang=u.code;
   document.getElementById('brandName').textContent=l.brand;
   document.getElementById('lblSubtitle').textContent=l.sub;
   document.getElementById('lblCups').textContent=l.cups;
   document.getElementById('lblToday').textContent=l.today;
   [0,1,2].forEach(i=>{
-    document.getElementById('tab'+i).textContent=l.tabs[i].replace(/\d+/,customMins[i]);
+    document.getElementById('tab'+i).textContent=l.tabs[i].replace(/[\d٠-٩]+/,customMins[i]);
     const tl=document.getElementById('timeLabel'+i);if(tl)tl.textContent=l.modes[i];
     const mu=document.getElementById('timeMins'+i);if(mu)mu.textContent=u.mins;
   });
@@ -575,7 +630,7 @@ function updateTime(i,val){
   customMins[i]=v;
   document.getElementById('timeInput'+i).value=v;
   const tabEl=document.getElementById('tab'+i);
-  if(tabEl)tabEl.textContent=tabEl.textContent.replace(/\d+/,v);
+  if(tabEl)tabEl.textContent=tabEl.textContent.replace(/[\d٠-٩]+/,v);
   if(modeIdx===i&&!running){
     remaining=MS(i);
     document.getElementById('timerDisplay').textContent=fmt(remaining);
@@ -596,6 +651,7 @@ function applyDark(){
   const floatColor={coffee:{light:'#6b2f2f',mid:'#f0d4a0',dark:'#f0d4a0'},matcha:{light:'#3a5c3a',mid:'#a8e0a0',dark:'#a8e0a0'},chai:{light:'#9a5a2b',mid:'#f0c890',dark:'#f0c890'},cocoa:{light:'#7a4a34',mid:'#e2b89a',dark:'#e2b89a'}};
   document.body.style.background=bodyBg[theme][darkMode];
   document.body.style.setProperty('--float-color',floatColor[theme][darkMode]);
+  document.body.style.setProperty('--seo-color',darkMode==='light'?'#6b5040':floatColor[theme][darkMode]);
   const vb=document.getElementById('vesselBody');if(vb)THEMES[theme].draw(vb);
 }
 
@@ -645,7 +701,7 @@ function openStats(){
 }
 function closeStats(){document.getElementById('statsOverlay').classList.add('hidden');}
 function renderStats(){
-  const today=history[dayKey(new Date())];
+  const today=focusLog[dayKey(new Date())];
   const tot=statTotals();
   document.getElementById('stToday').textContent=today?today.s:0;
   document.getElementById('stStreak').textContent=currentStreak();
@@ -653,7 +709,7 @@ function renderStats(){
   document.getElementById('stTime').textContent=fmtDuration(tot.m);
   // last 14 days bar chart
   const days=[];const d=new Date();d.setDate(d.getDate()-13);
-  for(let i=0;i<14;i++){const k=dayKey(d);days.push({k,s:history[k]?history[k].s:0});d.setDate(d.getDate()+1);}
+  for(let i=0;i<14;i++){const k=dayKey(d);days.push({k,s:focusLog[k]?focusLog[k].s:0});d.setDate(d.getDate()+1);}
   const max=Math.max(1,...days.map(x=>x.s));
   const todayK=dayKey(new Date());
   document.getElementById('statsChart').innerHTML=days.map(x=>
@@ -668,38 +724,50 @@ async function redeemCode(){
   try{
     const res=await fetch(WORKER_URL+'/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
     const d=await res.json().catch(()=>({}));
-    if(res.ok&&d.pro){setPro(true);err.style.display='none';closeProDialog();}
-    else{err.style.display='block';}
-  }catch(_){err.style.display='block';}
+    if(res.ok&&d.pro){setPro(true,code);err.style.display='none';closeProDialog();}
+    else{err.textContent=res.status===429?'Too many tries — wait a minute.':"That code isn't valid.";err.style.display='block';}
+  }catch(_){err.textContent="Couldn't reach the server — try again.";err.style.display='block';}
 }
+
+let endAt=0;
+function tick(){
+  const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+  if(left===remaining)return;
+  remaining=left;
+  document.getElementById('timerDisplay').textContent=fmt(remaining);
+  const p=1-remaining/totalSecs();
+  ring(p);liquid(p);
+  const m=L().msgs[modeIdx];
+  document.getElementById('timerMsg').textContent=m[Math.min(Math.floor(p*m.length),m.length-1)];
+  document.getElementById('steamGroup').style.opacity=p>.25?'1':'0';
+  if(remaining<=0){
+    clearInterval(interval);running=false;
+    document.getElementById('startBtn').textContent=L().start;
+    document.getElementById('timerMsg').textContent=L().done;
+    ring(1);liquid(1);
+    document.getElementById('steamGroup').style.opacity='1';
+    if(modeIdx===0&&currentTaskIdx!==null&&tasks[currentTaskIdx]){
+      tasks[currentTaskIdx].completedPours=(tasks[currentTaskIdx].completedPours||0)+1;
+      renderCurrentTask();renderTasks();
+    }
+    if(modeIdx===0){recordFocus(customMins[0]);syncCups();}
+    playDone();saveState();
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(running)tick();syncCups();});
 
 function toggleTimer(){
   if(!running){
-    running=true;
-    document.getElementById('startBtn').textContent=L().pause;
-    interval=setInterval(()=>{
-      remaining--;
+    if(remaining<=0){
+      remaining=totalSecs();
       document.getElementById('timerDisplay').textContent=fmt(remaining);
-      const p=1-remaining/totalSecs();
-      ring(p);liquid(p);
-      const m=L().msgs[modeIdx];
-      document.getElementById('timerMsg').textContent=m[Math.min(Math.floor(p*m.length),m.length-1)];
-      document.getElementById('steamGroup').style.opacity=p>.25?'1':'0';
-      if(remaining<=0){
-        clearInterval(interval);running=false;sessions++;
-        document.getElementById('sessionCount').textContent=sessions;
-        document.getElementById('startBtn').textContent=L().start;
-        document.getElementById('timerMsg').textContent=L().done;
-        addV();ring(1);liquid(1);
-        document.getElementById('steamGroup').style.opacity='1';
-        if(modeIdx===0&&currentTaskIdx!==null&&tasks[currentTaskIdx]){
-          tasks[currentTaskIdx].completedPours=(tasks[currentTaskIdx].completedPours||0)+1;
-          renderCurrentTask();renderTasks();
-        }
-        if(modeIdx===0)recordFocus(customMins[0]);
-        playDone();saveState();
-      }
-    },1000);
+      document.getElementById('steamGroup').style.opacity='0';
+      ring(0);liquid(0);
+    }
+    running=true;
+    endAt=Date.now()+remaining*1000;
+    document.getElementById('startBtn').textContent=L().pause;
+    interval=setInterval(tick,250);
   }else{
     clearInterval(interval);running=false;
     document.getElementById('startBtn').textContent=L().start;
@@ -729,7 +797,6 @@ function switchMode(i){
   ring(0);liquid(0);
 }
 
-function addV(){document.getElementById('mugsRow').insertAdjacentHTML('beforeend',THEMES[theme].full);}
 function rebuildShelf(){
   const r=document.getElementById('mugsRow');
   r.innerHTML=THEMES[theme].empty;
@@ -805,10 +872,14 @@ const DUMMY_DONORS=[
   {name:'Alex P.',amount:'3.00',currency:'USD'}
 ];
 
+let donorNames=null;
 function startDonorFloats(names){
   if(!names||names.length===0)return;
+  const started=!!donorNames;
+  donorNames=names;
+  if(started)return;
   function spawn(){
-    const d=names[Math.floor(Math.random()*names.length)];
+    const d=donorNames[Math.floor(Math.random()*donorNames.length)];
     const el=document.createElement('div');
     el.className='donor-float';
     el.textContent='♥ '+d.name;
@@ -866,42 +937,55 @@ document.getElementById('statsCloseBtn').onclick=closeStats;
 document.getElementById('statsOverlay').addEventListener('click',e=>{if(e.target.id==='statsOverlay')closeStats();});
 document.getElementById('timerDisplay').textContent=fmt(remaining);
 document.getElementById('timerMsg').textContent=L().ready;
-rebuildShelf();renderTasks();renderCurrentTask();loadDonors();
+rebuildShelf();renderTasks();renderCurrentTask();loadDonors();verifyPro();
 
-// Donation name dialog
+// After paying: confirm with the server first, then ask what name to keep the code under
 (function(){
   const params=new URLSearchParams(window.location.search);
   const sessionId=params.get('session_id');
   if(!sessionId)return;
 
-  // Clean URL without reloading
-  history.replaceState({},'',window.location.pathname);
-
   const overlay=document.getElementById('donationOverlay');
-  const input=document.getElementById('donationNameInput');
+  const pending=document.getElementById('proPending');
+  const failed=document.getElementById('proFailed');
+  const done=document.getElementById('proDone');
+  const nameInput=document.getElementById('donationNameInput');
+  const diffChk=document.getElementById('donationDiffChk');
+  const displayWrap=document.getElementById('donationDisplayWrap');
+  const displayInput=document.getElementById('donationDisplayInput');
+  const errorEl=document.getElementById('donationError');
+  let unlocked=false;
+  const close=()=>overlay.classList.add('hidden');
   overlay.classList.remove('hidden');
-  setTimeout(()=>input.focus(),100);
 
-  // Verify payment, unlock PRO, and reveal the portable unlock code
   (async()=>{
+    let d=null;
     try{
       const res=await fetch(WORKER_URL+'/unlock',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({sessionId})
       });
-      if(res.ok){
-        const d=await res.json();
-        if(d.pro){
-          setPro(true);
-          if(d.code){
-            document.getElementById('unlockCodeVal').textContent=d.code;
-            document.getElementById('unlockCodeBox').style.display='block';
-          }
-        }
-      }
+      if(res.ok)d=await res.json();
     }catch(_){}
+    pending.style.display='none';
+    if(!d||!d.pro||!d.code){failed.style.display='block';return;} // keep ?session_id so a reload retries
+    unlocked=true;
+    setPro(true,d.code);
+    window.history.replaceState({},'',window.location.pathname);
+    document.getElementById('unlockCodeVal').textContent=d.code;
+    done.style.display='block';
+    setTimeout(()=>nameInput.focus(),100);
   })();
+
+  document.getElementById('proFailClose').onclick=close;
+  document.getElementById('proFailRetry').onclick=()=>window.location.reload();
+
+  diffChk.addEventListener('change',()=>{
+    displayWrap.style.display=diffChk.checked?'block':'none';
+    document.getElementById('donationDisplayHint').style.display=diffChk.checked?'none':'block';
+    if(diffChk.checked)displayInput.focus();
+  });
 
   const bannedClient=['nigger','nigga','chink','spic','kike','wetback','gook','towelhead','raghead','beaner','coon','faggot','fag','dyke','tranny','retard','nazi','kkk','1488','fuck','shit','cunt','bitch','asshole','whore','slut','kill','rape','terrorist'];
   function isClean(name){
@@ -909,30 +993,31 @@ rebuildShelf();renderTasks();renderCurrentTask();loadDonors();
     return !bannedClient.some(t=>n.includes(t));
   }
 
-  async function submit(name){
-    if(name && !isClean(name)){
-      document.getElementById('donationError').style.display='block';
-      return;
-    }
-    document.getElementById('donationError').style.display='none';
-    overlay.classList.add('hidden');
+  // name: private, what the code is filed under. displayName: public; null means "show the name".
+  async function submit(name,displayName){
+    const shown=displayName===null?name:displayName;
+    if(shown&&!isClean(shown)){errorEl.style.display='block';return;}
+    errorEl.style.display='none';
+    close();
     try{
       await fetch(WORKER_URL+'/submit-name',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({sessionId,name:name||''})
+        body:JSON.stringify(displayName===null?{sessionId,name}:{sessionId,name,displayName})
       });
       setTimeout(loadDonors,1000);
     }catch(_){}
   }
+  const save=()=>submit(nameInput.value.trim(),diffChk.checked?displayInput.value.trim():null);
+  const skip=()=>submit('','');
 
-  document.getElementById('donationSubmit').onclick=()=>submit(input.value.trim());
-  document.getElementById('donationSkip').onclick=()=>submit('');
-  input.addEventListener('keydown',e=>{if(e.key==='Enter')submit(input.value.trim());});
-  overlay.addEventListener('click',e=>{if(e.target===overlay)submit('');});
+  document.getElementById('donationSubmit').onclick=save;
+  document.getElementById('donationSkip').onclick=skip;
+  [nameInput,displayInput].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')save();}));
+  overlay.addEventListener('click',e=>{if(e.target!==overlay)return;if(unlocked)skip();else if(failed.style.display==='block')close();});
 })();
 </script>
-<section style="max-width:580px;margin:3rem auto 2rem;padding:0 1.5rem;font-family:'Courier New',monospace;font-size:12px;line-height:1.9;color:#6b5040;opacity:.7;">
+<section lang="en" style="max-width:1160px;margin:3rem auto 2rem;padding:0 1.5rem;font-family:'Courier New',monospace;font-size:12px;line-height:1.9;color:var(--seo-color,#6b5040);opacity:.7;">
   <h2 style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:.75rem;">A Pomodoro Timer Built Around Your Brew Ritual</h2>
   <p>Brew &amp; Focus is a free Pomodoro timer for anyone who takes their focus as seriously as their morning brew. Whether you're a developer, writer, student, or creative, the 25/5 technique helps you do your best work — one session at a time. No account, no ads, no distractions.</p>
 

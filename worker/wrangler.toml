@@ -5,3 +5,20 @@ compatibility_date = "2025-01-01"
 [[kv_namespaces]]
 binding = "DONORS_KV"
 id = "9ee683c41ab54d4e8ecdad9e0a6bf1c1"
+
+[vars]
+# Payment link(s) whose paid sessions unlock PRO: comma-separated plink_ ids.
+# This is the sandbox link; add the live link's id once payments are activated.
+STRIPE_PAYMENT_LINK_ID = "plink_1UlE4JACA3o3ihgcMTHUewes"
+
+# Per-IP limits. Secrets (set with `wrangler secret put`):
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_TOKEN (20+ characters)
+[[ratelimits]]
+name = "PUBLIC_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }
