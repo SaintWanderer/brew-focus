@@ -228,11 +228,15 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
 }
 .donation-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:200;}
 .donation-overlay.hidden{display:none;}
-.donation-dialog{background:#f5f0e8;border:1px solid #6b2f2f;border-radius:4px;padding:2rem;max-width:360px;width:90%;font-family:'Courier New',monospace;color:#3b1a1a;}
+.donation-dialog{background:#f5f0e8;border:1px solid #6b2f2f;border-radius:4px;padding:2rem;max-width:380px;width:90%;max-height:92vh;overflow-y:auto;font-family:'Courier New',monospace;color:#3b1a1a;}
 .donation-dialog h2{font-family:'Special Elite',serif;font-size:22px;margin-bottom:.5rem;}
 .donation-dialog p{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#6b2f2f;margin-bottom:1.25rem;}
 .donation-name-input{width:100%;font-family:'Courier New',monospace;font-size:14px;padding:9px 12px;border:1px solid #6b2f2f;border-radius:2px;background:#fdf8f0;color:#3b1a1a;outline:none;margin-bottom:1rem;letter-spacing:.3px;}
 .donation-name-input::placeholder{color:#6b2f2f;opacity:.45;}
+.donation-dialog .donation-label{display:block;font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#3b1a1a;margin-bottom:.35rem;}
+.donation-dialog .donation-hint{font-size:11px;letter-spacing:.3px;text-transform:none;opacity:.8;margin-bottom:.6rem;}
+.donation-dialog .donation-check{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.5px;color:#3b1a1a;margin-bottom:.5rem;cursor:pointer;}
+.donation-check input{accent-color:#6b2f2f;width:14px;height:14px;}
 .donation-actions{display:flex;gap:8px;justify-content:flex-end;}
 .donation-actions button{font-family:'Courier New',monospace;font-size:12px;letter-spacing:.8px;text-transform:uppercase;padding:8px 18px;border-radius:2px;cursor:pointer;transition:background .15s,color .15s;}
 .donation-submit{background:#3b1a1a;color:#f5f0e8;border:1px solid #3b1a1a;}
@@ -266,21 +270,39 @@ body{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-st
   </div>
 </div>
 <div class="donation-overlay hidden" id="donationOverlay">
-  <div class="donation-dialog">
+  <div class="donation-dialog" id="proPending">
+    <h2>Confirming your payment…</h2>
+    <p>One moment — this only takes a few seconds.</p>
+  </div>
+  <div class="donation-dialog" id="proFailed" style="display:none;">
+    <h2>Payment not confirmed yet</h2>
+    <p>We couldn't confirm your payment just now. Nothing is lost — reload this page to try again.</p>
+    <div class="donation-actions">
+      <button class="donation-skip" id="proFailClose">Close</button>
+      <button class="donation-submit" id="proFailRetry">Reload</button>
+    </div>
+  </div>
+  <div class="donation-dialog" id="proDone" style="display:none;">
     <h2>You're PRO now! ★</h2>
     <p>Thank you for the support — every brew theme is unlocked.</p>
-    <div id="unlockCodeBox" style="display:none;background:#fdf8f0;border:1px dashed #6b2f2f;border-radius:2px;padding:10px 12px;margin-bottom:1rem;">
+    <div id="unlockCodeBox" style="background:#fdf8f0;border:1px dashed #6b2f2f;border-radius:2px;padding:10px 12px;margin-bottom:1rem;">
       <div style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;opacity:.7;margin-bottom:4px;">Your unlock code</div>
       <code id="unlockCodeVal" style="font-size:15px;letter-spacing:1px;color:#3b1a1a;"></code>
       <div style="font-size:11px;opacity:.7;margin-top:4px;">Save this to enable PRO on your other devices.</div>
     </div>
-    <p>What name would you like shown on the supporters wall?</p>
-    <p style="font-size:12px;opacity:.7;margin-top:-.4rem;">Your name will be shown to everyone, so please be mindful of what you use.</p>
-    <input class="donation-name-input" id="donationNameInput" type="text" maxlength="50" placeholder="Your name (optional)">
+    <label class="donation-label" for="donationNameInput">Name to keep your code under</label>
+    <p class="donation-hint">If you lose your code, this is the name we'll look it up by. It can be any name you'll remember.</p>
+    <input class="donation-name-input" id="donationNameInput" type="text" maxlength="50" placeholder="Any name you'll remember" style="margin-bottom:.6rem;">
+    <label class="donation-check"><input type="checkbox" id="donationDiffChk"> Use a different name for display</label>
+    <p class="donation-hint" id="donationDisplayHint">This name will also float on the page as a supporter, visible to everyone.</p>
+    <div id="donationDisplayWrap" style="display:none;">
+      <input class="donation-name-input" id="donationDisplayInput" type="text" maxlength="50" placeholder="Name shown on the page" aria-label="Name shown on the page" style="margin-bottom:.4rem;">
+      <p class="donation-hint">This is the name that floats on the page, visible to everyone. Leave it blank to stay anonymous.</p>
+    </div>
     <div id="donationError" style="font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#c0392b;margin-bottom:.5rem;display:none;">Please choose a respectful name.</div>
     <div class="donation-actions">
-      <button class="donation-skip" id="donationSkip">Stay anonymous</button>
-      <button class="donation-submit" id="donationSubmit">Save my name</button>
+      <button class="donation-skip" id="donationSkip">Skip</button>
+      <button class="donation-submit" id="donationSubmit">Save</button>
     </div>
   </div>
 </div>
@@ -456,8 +478,27 @@ const EXTRA={
 const WORKER_URL='https://brew-focus-donors.brew-focus.workers.dev';
 const STRIPE_URL='https://buy.stripe.com/5kQeVd1nqab45n94i23oA00';
 const PRO_THEMES=['chai','cocoa'];
-function isPro(){try{return localStorage.getItem('bf_pro')==='1';}catch(e){return false;}}
-function setPro(v){try{localStorage.setItem('bf_pro',v?'1':'0');}catch(e){}renderThemeButtons();}
+function proCode(){try{return localStorage.getItem('bf_code')||'';}catch(e){return '';}}
+function isPro(){try{return localStorage.getItem('bf_pro')==='1'&&!!proCode();}catch(e){return false;}}
+function setPro(v,code){
+  try{
+    if(v&&code){localStorage.setItem('bf_pro','1');localStorage.setItem('bf_code',code);}
+    else{localStorage.removeItem('bf_pro');localStorage.removeItem('bf_code');}
+  }catch(e){}
+  renderThemeButtons();
+  if(!isPro()&&PRO_THEMES.includes(theme))setTheme('coffee');
+}
+// Re-check the stored code with the server; offline or a server error keeps PRO as it is
+async function verifyPro(){
+  const code=proCode();
+  if(!code)return;
+  try{
+    const res=await fetch(WORKER_URL+'/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    if(!res.ok)return;
+    const d=await res.json();
+    if(d.pro===false)setPro(false);
+  }catch(_){}
+}
 
 let theme='coffee',langIdx=0,modeIdx=0,running=false,interval=null,sessions=0,darkMode='light';
 let customMins=[25,5,15];
@@ -683,9 +724,9 @@ async function redeemCode(){
   try{
     const res=await fetch(WORKER_URL+'/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
     const d=await res.json().catch(()=>({}));
-    if(res.ok&&d.pro){setPro(true);err.style.display='none';closeProDialog();}
-    else{err.style.display='block';}
-  }catch(_){err.style.display='block';}
+    if(res.ok&&d.pro){setPro(true,code);err.style.display='none';closeProDialog();}
+    else{err.textContent=res.status===429?'Too many tries — wait a minute.':"That code isn't valid.";err.style.display='block';}
+  }catch(_){err.textContent="Couldn't reach the server — try again.";err.style.display='block';}
 }
 
 let endAt=0;
@@ -896,42 +937,55 @@ document.getElementById('statsCloseBtn').onclick=closeStats;
 document.getElementById('statsOverlay').addEventListener('click',e=>{if(e.target.id==='statsOverlay')closeStats();});
 document.getElementById('timerDisplay').textContent=fmt(remaining);
 document.getElementById('timerMsg').textContent=L().ready;
-rebuildShelf();renderTasks();renderCurrentTask();loadDonors();
+rebuildShelf();renderTasks();renderCurrentTask();loadDonors();verifyPro();
 
-// Donation name dialog
+// After paying: confirm with the server first, then ask what name to keep the code under
 (function(){
   const params=new URLSearchParams(window.location.search);
   const sessionId=params.get('session_id');
   if(!sessionId)return;
 
-  // Clean URL without reloading
-  history.replaceState({},'',window.location.pathname);
-
   const overlay=document.getElementById('donationOverlay');
-  const input=document.getElementById('donationNameInput');
+  const pending=document.getElementById('proPending');
+  const failed=document.getElementById('proFailed');
+  const done=document.getElementById('proDone');
+  const nameInput=document.getElementById('donationNameInput');
+  const diffChk=document.getElementById('donationDiffChk');
+  const displayWrap=document.getElementById('donationDisplayWrap');
+  const displayInput=document.getElementById('donationDisplayInput');
+  const errorEl=document.getElementById('donationError');
+  let unlocked=false;
+  const close=()=>overlay.classList.add('hidden');
   overlay.classList.remove('hidden');
-  setTimeout(()=>input.focus(),100);
 
-  // Verify payment, unlock PRO, and reveal the portable unlock code
   (async()=>{
+    let d=null;
     try{
       const res=await fetch(WORKER_URL+'/unlock',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({sessionId})
       });
-      if(res.ok){
-        const d=await res.json();
-        if(d.pro){
-          setPro(true);
-          if(d.code){
-            document.getElementById('unlockCodeVal').textContent=d.code;
-            document.getElementById('unlockCodeBox').style.display='block';
-          }
-        }
-      }
+      if(res.ok)d=await res.json();
     }catch(_){}
+    pending.style.display='none';
+    if(!d||!d.pro||!d.code){failed.style.display='block';return;} // keep ?session_id so a reload retries
+    unlocked=true;
+    setPro(true,d.code);
+    window.history.replaceState({},'',window.location.pathname);
+    document.getElementById('unlockCodeVal').textContent=d.code;
+    done.style.display='block';
+    setTimeout(()=>nameInput.focus(),100);
   })();
+
+  document.getElementById('proFailClose').onclick=close;
+  document.getElementById('proFailRetry').onclick=()=>window.location.reload();
+
+  diffChk.addEventListener('change',()=>{
+    displayWrap.style.display=diffChk.checked?'block':'none';
+    document.getElementById('donationDisplayHint').style.display=diffChk.checked?'none':'block';
+    if(diffChk.checked)displayInput.focus();
+  });
 
   const bannedClient=['nigger','nigga','chink','spic','kike','wetback','gook','towelhead','raghead','beaner','coon','faggot','fag','dyke','tranny','retard','nazi','kkk','1488','fuck','shit','cunt','bitch','asshole','whore','slut','kill','rape','terrorist'];
   function isClean(name){
@@ -939,27 +993,28 @@ rebuildShelf();renderTasks();renderCurrentTask();loadDonors();
     return !bannedClient.some(t=>n.includes(t));
   }
 
-  async function submit(name){
-    if(name && !isClean(name)){
-      document.getElementById('donationError').style.display='block';
-      return;
-    }
-    document.getElementById('donationError').style.display='none';
-    overlay.classList.add('hidden');
+  // name: private, what the code is filed under. displayName: public; null means "show the name".
+  async function submit(name,displayName){
+    const shown=displayName===null?name:displayName;
+    if(shown&&!isClean(shown)){errorEl.style.display='block';return;}
+    errorEl.style.display='none';
+    close();
     try{
       await fetch(WORKER_URL+'/submit-name',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({sessionId,name:name||''})
+        body:JSON.stringify(displayName===null?{sessionId,name}:{sessionId,name,displayName})
       });
       setTimeout(loadDonors,1000);
     }catch(_){}
   }
+  const save=()=>submit(nameInput.value.trim(),diffChk.checked?displayInput.value.trim():null);
+  const skip=()=>submit('','');
 
-  document.getElementById('donationSubmit').onclick=()=>submit(input.value.trim());
-  document.getElementById('donationSkip').onclick=()=>submit('');
-  input.addEventListener('keydown',e=>{if(e.key==='Enter')submit(input.value.trim());});
-  overlay.addEventListener('click',e=>{if(e.target===overlay)submit('');});
+  document.getElementById('donationSubmit').onclick=save;
+  document.getElementById('donationSkip').onclick=skip;
+  [nameInput,displayInput].forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter')save();}));
+  overlay.addEventListener('click',e=>{if(e.target!==overlay)return;if(unlocked)skip();else if(failed.style.display==='block')close();});
 })();
 </script>
 <section lang="en" style="max-width:1160px;margin:3rem auto 2rem;padding:0 1.5rem;font-family:'Courier New',monospace;font-size:12px;line-height:1.9;color:var(--seo-color,#6b5040);opacity:.7;">
