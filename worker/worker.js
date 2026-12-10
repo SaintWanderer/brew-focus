@@ -8,7 +8,8 @@ export default {
 
     if (url.pathname === '/donors' && request.method === 'GET') {
       const data = await env.DONORS_KV.get('donors');
-      const donors = data ? JSON.parse(data) : [];
+      // Never expose sessionId: it is the credential /unlock and /submit-name accept
+      const donors = (data ? JSON.parse(data) : []).map(({ name, amount, currency, ts }) => ({ name, amount, currency, ts }));
       return new Response(JSON.stringify(donors), {
         headers: { ...corsHeaders(), 'Content-Type': 'application/json' },
       });
@@ -21,6 +22,7 @@ export default {
       }
       const { sessionId, name } = body;
       if (!sessionId) return new Response('Missing sessionId', { status: 400, headers: corsHeaders() });
+      if (!isSessionId(sessionId)) return new Response('Invalid session', { status: 400, headers: corsHeaders() });
 
       // Verify session with Stripe
       const stripeRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}`, {
@@ -63,6 +65,7 @@ export default {
       }
       const { sessionId } = body;
       if (!sessionId) return new Response('Missing sessionId', { status: 400, headers: corsHeaders() });
+      if (!isSessionId(sessionId)) return new Response('Invalid session', { status: 400, headers: corsHeaders() });
 
       const stripeRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}`, {
         headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` }
@@ -146,6 +149,11 @@ async function proCode(sessionId, secret) {
   const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   const c = hex.slice(0, 12).toUpperCase();
   return `PRO-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}`;
+}
+
+// Checkout Session ids only — the value is interpolated into a Stripe API path
+function isSessionId(id) {
+  return typeof id === 'string' && /^cs_(test|live)_[A-Za-z0-9_]{10,200}$/.test(id);
 }
 
 function moderateName(name) {
