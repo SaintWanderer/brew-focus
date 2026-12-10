@@ -475,11 +475,11 @@ function loadState(){
   if(PRO_THEMES.includes(theme)&&!isPro())theme='coffee';
   const dk=get('bf_dark');if(dk)darkMode=dk==='dark'||dk==='1'?'dark':dk==='mid'?'mid':'light';
   const l=parseInt(get('bf_lang'));if(l>=0&&l<LANGS.length)langIdx=l;
-  const s=parseInt(get('bf_sessions'));if(s>0)sessions=s;
   const m=json('bf_times',v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&n>=1&&n<=99));if(m)customMins=m;
   const tk=json('bf_tasks',Array.isArray);if(tk)tasks=tk.filter(x=>x&&typeof x.text==='string');
   const ct=parseInt(get('bf_ctask'));currentTaskIdx=ct>=0&&ct<tasks.length?ct:null;
   const fl=json('bf_history',v=>!!v&&typeof v==='object'&&!Array.isArray(v));if(fl)focusLog=fl;
+  sessions=todayCups();
 }
 
 function saveState(){
@@ -497,6 +497,14 @@ function saveState(){
 
 function dayKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function recordFocus(mins){const k=dayKey(new Date());if(!focusLog[k])focusLog[k]={s:0,m:0};focusLog[k].s++;focusLog[k].m+=mins;}
+function todayCups(){const h=focusLog[dayKey(new Date())];return h&&h.s>0?h.s:0;}
+function syncCups(){
+  const n=todayCups();
+  if(n===sessions)return;
+  sessions=n;
+  document.getElementById('sessionCount').textContent=sessions;
+  rebuildShelf();
+}
 function statTotals(){let s=0,m=0;for(const k in focusLog){s+=focusLog[k].s||0;m+=focusLog[k].m||0;}return{s,m};}
 function currentStreak(){
   const d=new Date();
@@ -692,21 +700,20 @@ function tick(){
   document.getElementById('timerMsg').textContent=m[Math.min(Math.floor(p*m.length),m.length-1)];
   document.getElementById('steamGroup').style.opacity=p>.25?'1':'0';
   if(remaining<=0){
-    clearInterval(interval);running=false;sessions++;
-    document.getElementById('sessionCount').textContent=sessions;
+    clearInterval(interval);running=false;
     document.getElementById('startBtn').textContent=L().start;
     document.getElementById('timerMsg').textContent=L().done;
-    addV();ring(1);liquid(1);
+    ring(1);liquid(1);
     document.getElementById('steamGroup').style.opacity='1';
     if(modeIdx===0&&currentTaskIdx!==null&&tasks[currentTaskIdx]){
       tasks[currentTaskIdx].completedPours=(tasks[currentTaskIdx].completedPours||0)+1;
       renderCurrentTask();renderTasks();
     }
-    if(modeIdx===0)recordFocus(customMins[0]);
+    if(modeIdx===0){recordFocus(customMins[0]);syncCups();}
     playDone();saveState();
   }
 }
-document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)tick();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(running)tick();syncCups();});
 
 function toggleTimer(){
   if(!running){
@@ -749,7 +756,6 @@ function switchMode(i){
   ring(0);liquid(0);
 }
 
-function addV(){document.getElementById('mugsRow').insertAdjacentHTML('beforeend',THEMES[theme].full);}
 function rebuildShelf(){
   const r=document.getElementById('mugsRow');
   r.innerHTML=THEMES[theme].empty;
